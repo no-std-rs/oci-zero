@@ -12,8 +12,12 @@
 
 [advisories]
 version = 2
-# Nothing ignored: any advisory reaching this graph should fail the build.
-ignore = []
+# Keep this list minimal: only ignore advisories that are unreachable in
+# oci-zero and cannot yet be resolved by an upstream crate upgrade.
+ignore = [
+  { id = "RUSTSEC-2026-0387", reason = "crypto-bigint 0.5.5 is pulled in transitively via optional reqwless 0.14.0 -> p256 0.13.2 -> elliptic-curve 0.13.8; reqwless only uses p256 behind its disabled embedded-tls feature (oci-zero uses mbedtls-rs for TLS), and no upstream reqwless/p256 0.13 upgrade to crypto-bigint >=0.7.6 exists yet." },
+  { id = "RUSTSEC-2026-0543", reason = "chrono 0.4.45 (unmaintained) is only pulled in at compile time on target_os = \"espidf\" via optional mbedtls-rs -> mbedtls-rs-sys -> esp-idf-sys -> build-time (proc-macro); no upstream build-time/esp-idf-sys replacement is available yet." },
+]
 
 [graph]
 exclude-dev = true
