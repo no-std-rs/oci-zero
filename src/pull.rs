@@ -1,5 +1,7 @@
 //! Callback-driven, allocation-free OCI graph traversal.
 
+use core::fmt;
+
 use crate::{
     digest::Digest,
     metadata::{Descriptor, Document, DocumentKind, ImageConfig, ImageIndex, ImageManifest},
@@ -317,24 +319,31 @@ impl<V: PullVisitor> BlobSink for VisitorSink<'_, V> {
     }
 }
 
-#[derive(Debug, derive_more::Display)]
+#[derive(Debug)]
 pub enum PullError<F, V> {
-    #[display("registry fetch failed: {_0}")]
     Fetch(F),
-    #[display("pull visitor failed: {_0}")]
     Visitor(V),
-    #[display("OCI metadata failed: {_0}")]
     Metadata(crate::metadata::MetadataError),
-    #[display("image config exceeds its caller buffer")]
     ConfigTooLarge,
-    #[display("image config is missing rootfs.diff_ids")]
     MissingDiffIds,
-    #[display("layer and diff_id counts differ")]
     DiffIdCount,
-    #[display("nested OCI indexes exceed this pull frame")]
     NestedIndex,
-    #[display("fetcher returned an out-of-range length")]
     BufferContract,
+}
+
+impl<F: fmt::Display, V: fmt::Display> fmt::Display for PullError<F, V> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Fetch(error) => write!(f, "registry fetch failed: {error}"),
+            Self::Visitor(error) => write!(f, "pull visitor failed: {error}"),
+            Self::Metadata(error) => write!(f, "OCI metadata failed: {error}"),
+            Self::ConfigTooLarge => f.write_str("image config exceeds its caller buffer"),
+            Self::MissingDiffIds => f.write_str("image config is missing rootfs.diff_ids"),
+            Self::DiffIdCount => f.write_str("layer and diff_id counts differ"),
+            Self::NestedIndex => f.write_str("nested OCI indexes exceed this pull frame"),
+            Self::BufferContract => f.write_str("fetcher returned an out-of-range length"),
+        }
+    }
 }
 
 #[cfg(test)]

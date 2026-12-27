@@ -1,9 +1,6 @@
 [dependencies.base64ct]
 default-features = false
-version = "=1.6.0"
-
-[dependencies.derive_more]
-workspace = true
+version = ">=1.6, <2"
 
 [dependencies.embedded-io]
 default-features = false
@@ -101,8 +98,3 @@ panic = "abort"
 exclude = ["examples/esp32c3-ota"]
 members = ["gzip-zero", "no-std-extract", "tools/matter-qr", "web", "zstd-zero", "examples/registry-demo"]
 resolver = "2"
-
-[workspace.dependencies.derive_more]
-default-features = false
-features = ["display", "from"]
-version = "1.0.0"

@@ -143,9 +143,14 @@ impl fmt::Display for NextLink<'_> {
 
 /// The scratch buffer cannot hold the generated listing. No partial response
 /// is returned; the transport can retry with more space or return HTTP 500.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, derive_more::Display)]
-#[display("registry listing buffer too small")]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct BufferTooSmall;
+
+impl fmt::Display for BufferTooSmall {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("registry listing buffer too small")
+    }
+}
 
 impl From<fmt::Error> for BufferTooSmall {
     fn from(_: fmt::Error) -> Self {

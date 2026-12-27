@@ -1,5 +1,7 @@
 //! Verified, allocation-free OCI layer decoding.
 
+use core::fmt;
+
 use crate::{
     digest::{Digest, Verifier, VerifyError},
     tar::{
@@ -228,12 +230,19 @@ fn extract_output<E>(
     })
 }
 
-#[derive(Debug, derive_more::Display)]
+#[derive(Debug)]
 pub enum EntryLayerError<E> {
-    #[display("entry layer failed: {_0}")]
     Layer(LayerError<ExtractError<E>>),
-    #[display("entry extraction failed: {_0}")]
     Finish(FinishError),
+}
+
+impl<E: fmt::Display> fmt::Display for EntryLayerError<E> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Layer(error) => write!(f, "entry layer failed: {error}"),
+            Self::Finish(error) => write!(f, "entry extraction failed: {error}"),
+        }
+    }
 }
 
 /// Transactionally decodes, verifies, parses, and applies one OCI layer.
@@ -315,20 +324,27 @@ impl<'decoder, 'archive> LayerApplier<'decoder, 'archive> {
     }
 }
 
-#[derive(Debug, derive_more::Display)]
+#[derive(Debug)]
 pub enum ApplyError<E> {
-    #[display("layer format error: {_0}")]
     Format(LayerFormatError),
-    #[display("layer integrity error: {_0}")]
     Integrity(VerifyError),
-    #[display("layer archive error: {_0}")]
     Archive(ArchiveError<E>),
-    #[display("layer archive error: {_0}")]
     ArchiveFinish(ArchiveFinishError),
-    #[display("layer sink failed: {_0}")]
     Sink(E),
-    #[display("invalid layer application state")]
     InvalidState,
+}
+
+impl<E: fmt::Display> fmt::Display for ApplyError<E> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Format(error) => write!(f, "layer format error: {error}"),
+            Self::Integrity(error) => write!(f, "layer integrity error: {error}"),
+            Self::Archive(error) => write!(f, "layer archive error: {error}"),
+            Self::ArchiveFinish(error) => write!(f, "layer archive error: {error}"),
+            Self::Sink(error) => write!(f, "layer sink failed: {error}"),
+            Self::InvalidState => f.write_str("invalid layer application state"),
+        }
+    }
 }
 
 fn map_apply_error<E>(error: LayerError<ArchiveError<E>>) -> ApplyError<E> {
@@ -439,30 +455,48 @@ impl<'a> VerifiedDecoder<'a> {
     }
 }
 
-#[derive(Debug, derive_more::Display)]
+#[derive(Debug)]
 pub enum LayerError<E> {
-    #[display("layer format error: {_0}")]
     Format(LayerFormatError),
-    #[display("layer integrity error: {_0}")]
     Integrity(VerifyError),
-    #[display("layer output error: {_0}")]
     Output(E),
 }
 
-#[derive(Debug, derive_more::Display)]
+impl<E: fmt::Display> fmt::Display for LayerError<E> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Format(error) => write!(f, "layer format error: {error}"),
+            Self::Integrity(error) => write!(f, "layer integrity error: {error}"),
+            Self::Output(error) => write!(f, "layer output error: {error}"),
+        }
+    }
+}
+
+#[derive(Debug)]
 pub enum LayerFormatError {
-    #[display("unsupported OCI layer media type")]
     UnsupportedMediaType,
-    #[display("{_0:?} layer support is disabled")]
     EncodingDisabled(Encoding),
-    #[display("layer decoder stopped making progress")]
     DecoderStalled,
     #[cfg(feature = "gzip")]
-    #[display("{_0}")]
     Gzip(gzip_zero::DecodeError),
     #[cfg(feature = "zstd")]
-    #[display("{_0}")]
     Zstd(zstd_zero::DecodeError),
+}
+
+impl fmt::Display for LayerFormatError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::UnsupportedMediaType => f.write_str("unsupported OCI layer media type"),
+            Self::EncodingDisabled(encoding) => {
+                write!(f, "{encoding:?} layer support is disabled")
+            }
+            Self::DecoderStalled => f.write_str("layer decoder stopped making progress"),
+            #[cfg(feature = "gzip")]
+            Self::Gzip(error) => write!(f, "{error}"),
+            #[cfg(feature = "zstd")]
+            Self::Zstd(error) => write!(f, "{error}"),
+        }
+    }
 }
 
 #[cfg(test)]

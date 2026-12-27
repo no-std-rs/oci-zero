@@ -11,6 +11,8 @@ mod fse;
 mod huffman;
 mod xxhash;
 
+use core::fmt;
+
 use bitstream::BackwardBits;
 pub use error::DecodeError;
 use fse::Table as FseTable;
@@ -91,14 +93,21 @@ impl DecodeStep<'_> {
 }
 
 /// A failure while driving a [`Decoder`] through its callback API.
-#[derive(Debug, Eq, PartialEq, derive_more::Display)]
+#[derive(Debug, Eq, PartialEq)]
 pub enum StreamError<E> {
-    #[display("Zstandard decode failed: {_0}")]
     Decode(DecodeError),
-    #[display("Zstandard output failed: {_0}")]
     Output(E),
-    #[display("Zstandard decoder stopped making progress")]
     DecoderStalled,
+}
+
+impl<E: fmt::Display> fmt::Display for StreamError<E> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Decode(error) => write!(f, "Zstandard decode failed: {error}"),
+            Self::Output(error) => write!(f, "Zstandard output failed: {error}"),
+            Self::DecoderStalled => f.write_str("Zstandard decoder stopped making progress"),
+        }
+    }
 }
 
 enum InternalStep {

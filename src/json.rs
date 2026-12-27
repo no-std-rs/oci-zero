@@ -1,4 +1,4 @@
-use core::{char, str};
+use core::{char, fmt, str};
 
 const MAX_DEPTH: usize = 64;
 
@@ -69,26 +69,33 @@ impl<'a> JsonString<'a> {
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, derive_more::Display)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum JsonError {
-    #[display("JSON is not UTF-8")]
     InvalidUtf8,
-    #[display("invalid JSON syntax")]
     InvalidSyntax,
-    #[display("JSON nesting is too deep")]
     NestingTooDeep,
-    #[display("invalid JSON string escape")]
     InvalidEscape,
-    #[display("invalid JSON number")]
     InvalidNumber,
-    #[display("unexpected JSON value type")]
     WrongType,
-    #[display("missing JSON field {_0}")]
     MissingField(&'static str),
-    #[display("duplicate JSON field {_0}")]
     DuplicateField(&'static str),
-    #[display("JSON string output buffer is too small")]
     BufferTooSmall,
+}
+
+impl fmt::Display for JsonError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::InvalidUtf8 => f.write_str("JSON is not UTF-8"),
+            Self::InvalidSyntax => f.write_str("invalid JSON syntax"),
+            Self::NestingTooDeep => f.write_str("JSON nesting is too deep"),
+            Self::InvalidEscape => f.write_str("invalid JSON string escape"),
+            Self::InvalidNumber => f.write_str("invalid JSON number"),
+            Self::WrongType => f.write_str("unexpected JSON value type"),
+            Self::MissingField(name) => write!(f, "missing JSON field {name}"),
+            Self::DuplicateField(name) => write!(f, "duplicate JSON field {name}"),
+            Self::BufferTooSmall => f.write_str("JSON string output buffer is too small"),
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

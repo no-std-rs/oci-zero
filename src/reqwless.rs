@@ -1,6 +1,6 @@
 //! Optional reqwless adapter for the transport-neutral registry core.
 
-use core::net::SocketAddr;
+use core::{fmt, net::SocketAddr};
 
 use embedded_io::{Error as _, ErrorKind};
 use embedded_io_async::{Read, Write};
@@ -182,26 +182,33 @@ pub(crate) fn authority(target: Target<'_>) -> Option<(&str, u16)> {
     }
 }
 
-#[derive(Debug, derive_more::Display)]
+#[derive(Debug)]
 pub enum AdapterError<E> {
-    #[display("DNS lookup failed")]
     Dns,
-    #[display("network operation failed: {_0:?}")]
     Network(ErrorKind),
-    #[display("HTTP operation failed: {_0}")]
     Http(reqwless::Error),
-    #[display("response sink failed: {_0}")]
     Sink(E),
-    #[display("HTTPS requires the tls feature and connector")]
     TlsRequired,
-    #[display("invalid HTTP authority")]
     InvalidAuthority,
-    #[display("HTTP body buffer is empty")]
     EmptyBodyBuffer,
-    #[display("HTTP response has too many headers")]
     TooManyHeaders,
-    #[display("HTTP response body size overflow")]
     BodyTooLarge,
+}
+
+impl<E: fmt::Display> fmt::Display for AdapterError<E> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Dns => f.write_str("DNS lookup failed"),
+            Self::Network(kind) => write!(f, "network operation failed: {kind:?}"),
+            Self::Http(error) => write!(f, "HTTP operation failed: {error}"),
+            Self::Sink(error) => write!(f, "response sink failed: {error}"),
+            Self::TlsRequired => f.write_str("HTTPS requires the tls feature and connector"),
+            Self::InvalidAuthority => f.write_str("invalid HTTP authority"),
+            Self::EmptyBodyBuffer => f.write_str("HTTP body buffer is empty"),
+            Self::TooManyHeaders => f.write_str("HTTP response has too many headers"),
+            Self::BodyTooLarge => f.write_str("HTTP response body size overflow"),
+        }
+    }
 }
 
 #[cfg(test)]

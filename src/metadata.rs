@@ -1,5 +1,7 @@
 //! Allocation-free borrowed views over OCI JSON metadata.
 
+use core::fmt;
+
 pub use crate::json::{JsonError, JsonString};
 use crate::{
     digest::{Digest, DigestError},
@@ -367,22 +369,41 @@ impl<'a> Catalog<'a> {
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, derive_more::Display, derive_more::From)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum MetadataError {
-    #[display("invalid OCI JSON: {_0}")]
-    #[from]
     Json(JsonError),
-    #[display("invalid descriptor digest: {_0}")]
-    #[from]
     Digest(DigestError),
-    #[display("unsupported OCI schema version {_0}")]
     UnsupportedSchema(u64),
-    #[display("unknown OCI document shape")]
     UnknownDocument,
-    #[display("unexpected OCI document kind")]
     WrongDocumentKind,
-    #[display("invalid inline descriptor base64 data")]
     InvalidBase64,
+}
+
+impl From<JsonError> for MetadataError {
+    fn from(error: JsonError) -> Self {
+        Self::Json(error)
+    }
+}
+
+impl From<DigestError> for MetadataError {
+    fn from(error: DigestError) -> Self {
+        Self::Digest(error)
+    }
+}
+
+impl fmt::Display for MetadataError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Json(error) => write!(f, "invalid OCI JSON: {error}"),
+            Self::Digest(error) => write!(f, "invalid descriptor digest: {error}"),
+            Self::UnsupportedSchema(version) => {
+                write!(f, "unsupported OCI schema version {version}")
+            }
+            Self::UnknownDocument => f.write_str("unknown OCI document shape"),
+            Self::WrongDocumentKind => f.write_str("unexpected OCI document kind"),
+            Self::InvalidBase64 => f.write_str("invalid inline descriptor base64 data"),
+        }
+    }
 }
 
 fn decode_base64_in_place(bytes: &mut [u8], encoded_length: usize) -> Result<usize, MetadataError> {

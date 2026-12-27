@@ -637,38 +637,65 @@ pub struct Redirect<'a> {
     pub strip_authorization: bool,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, derive_more::Display, derive_more::From)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum RegistryError {
-    #[display("invalid registry reference: {_0}")]
-    #[from]
     Reference(ReferenceError),
-    #[display("invalid registry metadata: {_0}")]
-    #[from(MetadataError, crate::json::JsonError)]
     Metadata(MetadataError),
-    #[display("invalid registry URL")]
     InvalidUrl,
-    #[display("invalid registry response header")]
     InvalidHeader,
-    #[display("registry response lacks {_0}")]
     MissingHeader(&'static str),
-    #[display("invalid authentication challenge")]
     InvalidChallenge,
-    #[display("unsupported registry authentication scheme")]
     UnsupportedAuthentication,
-    #[display("invalid registry token response")]
     InvalidTokenResponse,
-    #[display("registry returned HTTP {_0}")]
     HttpStatus(u16),
-    #[display("registry scratch buffer is too small")]
     BufferTooSmall,
-    #[display("registry page size must be non-zero")]
     InvalidPageSize,
-    #[display("HTTPS to HTTP redirect was rejected")]
     InsecureRedirect,
-    #[display("relative redirect requires transport URL resolution")]
     RelativeRedirectRequiresResolution,
-    #[display("invalid registry credentials")]
     InvalidCredentials,
+}
+
+impl From<ReferenceError> for RegistryError {
+    fn from(error: ReferenceError) -> Self {
+        Self::Reference(error)
+    }
+}
+
+impl From<MetadataError> for RegistryError {
+    fn from(error: MetadataError) -> Self {
+        Self::Metadata(error)
+    }
+}
+
+impl From<crate::json::JsonError> for RegistryError {
+    fn from(error: crate::json::JsonError) -> Self {
+        Self::Metadata(error.into())
+    }
+}
+
+impl fmt::Display for RegistryError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Reference(error) => write!(f, "invalid registry reference: {error}"),
+            Self::Metadata(error) => write!(f, "invalid registry metadata: {error}"),
+            Self::InvalidUrl => f.write_str("invalid registry URL"),
+            Self::InvalidHeader => f.write_str("invalid registry response header"),
+            Self::MissingHeader(name) => write!(f, "registry response lacks {name}"),
+            Self::InvalidChallenge => f.write_str("invalid authentication challenge"),
+            Self::UnsupportedAuthentication => {
+                f.write_str("unsupported registry authentication scheme")
+            }
+            Self::InvalidTokenResponse => f.write_str("invalid registry token response"),
+            Self::HttpStatus(status) => write!(f, "registry returned HTTP {status}"),
+            Self::BufferTooSmall => f.write_str("registry scratch buffer is too small"),
+            Self::InvalidPageSize => f.write_str("registry page size must be non-zero"),
+            Self::InsecureRedirect => f.write_str("HTTPS to HTTP redirect was rejected"),
+            Self::RelativeRedirectRequiresResolution => {
+                f.write_str("relative redirect requires transport URL resolution")
+            }
+            Self::InvalidCredentials => f.write_str("invalid registry credentials"),
+        }
+    }
 }
 
 fn request_from_path<'a>(

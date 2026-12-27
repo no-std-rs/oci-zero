@@ -5,7 +5,7 @@
 
 `zstd-zero` is an experimental, safe Rust decoder for standard Zstandard
 frames. The crate is `no_std` and never allocates. It uses `xxhash-rust` for streaming
-frame checksums and `derive_more` for error formatting.
+frame checksums.
 
 It requires Rust 1.75 or newer and contains no unsafe code
 (`#![forbid(unsafe_code)]`).

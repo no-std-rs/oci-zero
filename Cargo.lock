@@ -699,27 +699,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7cd812cc2bc1d69d4764bd80df88b4317eaef9e773c75226407d9bc0876b211c"
 
 [[package]]
-name = "derive_more"
-version = "1.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4a9b99b9cbbe49445b21764dc0625032a89b145a2642e67603e1c936f5458d05"
-dependencies = [
- "derive_more-impl",
-]
-
-[[package]]
-name = "derive_more-impl"
-version = "1.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cb7330aeadfbe296029522e6c40f315320aba36fc43a5b3632f3795348f3bd22"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.119",
- "unicode-xid",
-]
-
-[[package]]
 name = "digest"
 version = "0.10.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1251,7 +1230,6 @@ name = "gzip-zero"
 version = "0.1.1"
 dependencies = [
  "crc32fast",
- "derive_more",
  "flate2",
  "miniz_oxide 0.9.1",
 ]
@@ -1901,7 +1879,6 @@ name = "oci-zero"
 version = "0.3.0"
 dependencies = [
  "base64ct",
- "derive_more",
  "embedded-io",
  "embedded-io-async",
  "embedded-nal-async",
@@ -3383,7 +3360,6 @@ dependencies = [
 name = "zstd-zero"
 version = "0.2.1"
 dependencies = [
- "derive_more",
  "sha2",
  "ureq",
  "url",
