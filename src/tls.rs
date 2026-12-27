@@ -1,6 +1,6 @@
 //! Optional MbedTLS connector for reqwless streams.
 
-use core::{ffi::CStr, net::SocketAddr};
+use core::{ffi::CStr, fmt, net::SocketAddr};
 
 use embedded_io::{Error as _, ErrorKind};
 use embedded_nal_async::{AddrType, Dns, TcpConnect};
@@ -59,20 +59,31 @@ where
     Ok(session)
 }
 
-#[derive(Debug, derive_more::Display)]
+#[derive(Debug)]
 pub enum ConnectError {
-    #[display("DNS lookup failed")]
     Dns,
-    #[display("network operation failed: {_0:?}")]
     Network(ErrorKind),
-    #[display("TLS operation failed: {_0}")]
     Tls(SessionError),
-    #[display("TLS certificate verification failed: {_0:#x}")]
     Verification(u32),
-    #[display("invalid HTTPS authority")]
     InvalidAuthority,
-    #[display("MbedTLS connector requires HTTPS")]
     HttpsRequired,
-    #[display("TLS server name does not match request authority")]
     ServerNameMismatch,
+}
+
+impl fmt::Display for ConnectError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Dns => f.write_str("DNS lookup failed"),
+            Self::Network(kind) => write!(f, "network operation failed: {kind:?}"),
+            Self::Tls(error) => write!(f, "TLS operation failed: {error}"),
+            Self::Verification(flags) => {
+                write!(f, "TLS certificate verification failed: {flags:#x}")
+            }
+            Self::InvalidAuthority => f.write_str("invalid HTTPS authority"),
+            Self::HttpsRequired => f.write_str("MbedTLS connector requires HTTPS"),
+            Self::ServerNameMismatch => {
+                f.write_str("TLS server name does not match request authority")
+            }
+        }
+    }
 }

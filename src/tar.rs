@@ -1,5 +1,7 @@
 //! Allocation-free extraction of one regular file from a tar stream.
 
+use core::fmt;
+
 const BLOCK_SIZE: usize = 512;
 const NAME_RANGE: core::ops::Range<usize> = 0..100;
 const SIZE_RANGE: core::ops::Range<usize> = 124..136;
@@ -130,20 +132,29 @@ impl Default for TarWriter {
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, derive_more::Display)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum TarWriteError<E> {
-    #[display("invalid tar writer state")]
     InvalidState,
-    #[display("invalid tar member path")]
     InvalidPath,
-    #[display("tar header value is too large")]
     ValueTooLarge,
-    #[display("tar member received too much data")]
     TooMuchData,
-    #[display("tar member is missing {remaining} bytes")]
     SizeMismatch { remaining: u64 },
-    #[display("tar writer output failed: {_0}")]
     Output(E),
+}
+
+impl<E: fmt::Display> fmt::Display for TarWriteError<E> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::InvalidState => f.write_str("invalid tar writer state"),
+            Self::InvalidPath => f.write_str("invalid tar member path"),
+            Self::ValueTooLarge => f.write_str("tar header value is too large"),
+            Self::TooMuchData => f.write_str("tar member received too much data"),
+            Self::SizeMismatch { remaining } => {
+                write!(f, "tar member is missing {remaining} bytes")
+            }
+            Self::Output(error) => write!(f, "tar writer output failed: {error}"),
+        }
+    }
 }
 
 fn write_octal(field: &mut [u8], mut value: u64) -> Result<(), ()> {
@@ -161,31 +172,45 @@ fn write_octal(field: &mut [u8], mut value: u64) -> Result<(), ()> {
 }
 
 /// A failure encountered while consuming a tar stream.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, derive_more::Display)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ExtractError<E> {
     /// A header checksum did not match its contents.
-    #[display("invalid tar header checksum")]
     InvalidChecksum,
     /// A header contained an invalid or unsupported size field.
-    #[display("invalid tar entry size")]
     InvalidSize,
     /// A non-zero header followed the first end-of-archive block.
-    #[display("invalid tar end marker")]
     InvalidEndMarker,
     /// The output callback failed.
-    #[display("tar output failed: {_0}")]
     Output(E),
 }
 
+impl<E: fmt::Display> fmt::Display for ExtractError<E> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::InvalidChecksum => f.write_str("invalid tar header checksum"),
+            Self::InvalidSize => f.write_str("invalid tar entry size"),
+            Self::InvalidEndMarker => f.write_str("invalid tar end marker"),
+            Self::Output(error) => write!(f, "tar output failed: {error}"),
+        }
+    }
+}
+
 /// A failure detected when the end of the input stream is reported.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, derive_more::Display)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum FinishError {
     /// The stream ended inside an entry, a header, or the end marker.
-    #[display("unexpected end of tar stream")]
     UnexpectedEof,
     /// The archive ended without a matching regular file.
-    #[display("tar entry not found")]
     NotFound,
+}
+
+impl fmt::Display for FinishError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::UnexpectedEof => f.write_str("unexpected end of tar stream"),
+            Self::NotFound => f.write_str("tar entry not found"),
+        }
+    }
 }
 
 /// Extracts the first regular file whose path exactly matches `target`.
@@ -800,49 +825,75 @@ pub enum Scratch {
     Pax,
 }
 
-#[derive(Debug, Eq, PartialEq, derive_more::Display, derive_more::From)]
+#[derive(Debug, Eq, PartialEq)]
 pub enum ArchiveError<E> {
-    #[display("invalid tar header checksum")]
     InvalidChecksum,
-    #[display("invalid tar entry size")]
     InvalidSize,
-    #[display("invalid tar entry metadata")]
     InvalidMetadata,
-    #[display("invalid tar end marker")]
     InvalidEndMarker,
-    #[display("unsafe or invalid tar path")]
     InvalidPath,
-    #[display("unsafe tar link target")]
     InvalidLink,
-    #[display("invalid OCI whiteout entry")]
     InvalidWhiteout,
-    #[display("invalid PAX header: {_0}")]
-    #[from]
     InvalidPax(PaxError),
-    #[display("global PAX headers are not supported")]
     UnsupportedGlobalPax,
-    #[display("{_0:?} buffer is too small")]
     BufferTooSmall(Scratch),
-    #[display("invalid tar parser state")]
     InvalidState,
-    #[display("layer sink failed: {_0}")]
     Sink(E),
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, derive_more::Display)]
+impl<E> From<PaxError> for ArchiveError<E> {
+    fn from(error: PaxError) -> Self {
+        Self::InvalidPax(error)
+    }
+}
+
+impl<E: fmt::Display> fmt::Display for ArchiveError<E> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::InvalidChecksum => f.write_str("invalid tar header checksum"),
+            Self::InvalidSize => f.write_str("invalid tar entry size"),
+            Self::InvalidMetadata => f.write_str("invalid tar entry metadata"),
+            Self::InvalidEndMarker => f.write_str("invalid tar end marker"),
+            Self::InvalidPath => f.write_str("unsafe or invalid tar path"),
+            Self::InvalidLink => f.write_str("unsafe tar link target"),
+            Self::InvalidWhiteout => f.write_str("invalid OCI whiteout entry"),
+            Self::InvalidPax(error) => write!(f, "invalid PAX header: {error}"),
+            Self::UnsupportedGlobalPax => f.write_str("global PAX headers are not supported"),
+            Self::BufferTooSmall(scratch) => write!(f, "{scratch:?} buffer is too small"),
+            Self::InvalidState => f.write_str("invalid tar parser state"),
+            Self::Sink(error) => write!(f, "layer sink failed: {error}"),
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ArchiveFinishError {
-    #[display("unexpected end of tar archive")]
     UnexpectedEof,
-    #[display("tar archive ended after an extension header")]
     DanglingExtension,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, derive_more::Display)]
+impl fmt::Display for ArchiveFinishError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::UnexpectedEof => f.write_str("unexpected end of tar archive"),
+            Self::DanglingExtension => f.write_str("tar archive ended after an extension header"),
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum PaxError {
-    #[display("invalid record length")]
     InvalidLength,
-    #[display("invalid key/value record")]
     InvalidRecord,
+}
+
+impl fmt::Display for PaxError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::InvalidLength => f.write_str("invalid record length"),
+            Self::InvalidRecord => f.write_str("invalid key/value record"),
+        }
+    }
 }
 
 #[derive(Clone, Copy)]

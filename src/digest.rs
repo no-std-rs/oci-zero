@@ -105,24 +105,42 @@ impl Verifier {
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, derive_more::Display)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum DigestError {
-    #[display("unsupported digest algorithm")]
     UnsupportedAlgorithm,
-    #[display("invalid SHA-256 digest length")]
     InvalidLength,
-    #[display("invalid SHA-256 digest encoding")]
     InvalidEncoding,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, derive_more::Display)]
+impl fmt::Display for DigestError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::UnsupportedAlgorithm => f.write_str("unsupported digest algorithm"),
+            Self::InvalidLength => f.write_str("invalid SHA-256 digest length"),
+            Self::InvalidEncoding => f.write_str("invalid SHA-256 digest encoding"),
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum VerifyError {
-    #[display("content size overflow")]
     SizeOverflow,
-    #[display("size mismatch: expected {expected}, got {actual}")]
     SizeMismatch { expected: u64, actual: u64 },
-    #[display("digest mismatch: expected {expected}, got {actual}")]
     DigestMismatch { expected: Digest, actual: Digest },
+}
+
+impl fmt::Display for VerifyError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::SizeOverflow => f.write_str("content size overflow"),
+            Self::SizeMismatch { expected, actual } => {
+                write!(f, "size mismatch: expected {expected}, got {actual}")
+            }
+            Self::DigestMismatch { expected, actual } => {
+                write!(f, "digest mismatch: expected {expected}, got {actual}")
+            }
+        }
+    }
 }
 
 fn hex(byte: u8) -> Result<u8, DigestError> {

@@ -1,39 +1,81 @@
+use core::fmt;
 use std::{error::Error, ffi::OsString, io, path::PathBuf, process::ExitStatus, string::String};
 
 /// Failure to read Docker configuration or obtain a configured credential.
-#[derive(Debug, derive_more::Display)]
+#[derive(Debug)]
 pub enum DockerCredentialError {
-    #[display("could not read Docker config at {}", path.display())]
-    ReadConfig { path: PathBuf, source: io::Error },
-    #[display("Docker config is not valid JSON")]
+    ReadConfig {
+        path: PathBuf,
+        source: io::Error,
+    },
     ParseConfig(serde_json::Error),
-    #[display("DOCKER_AUTH_CONFIG is not valid Docker auth JSON")]
     ParseEnvironmentConfig(serde_json::Error),
-    #[display("DOCKER_AUTH_CONFIG is not valid Unicode")]
     EnvironmentNotUnicode,
-    #[display("Docker auth entry for {registry} is invalid")]
-    InvalidAuth { registry: String },
-    #[display("Docker credential helper name {helper:?} is invalid")]
-    InvalidHelperName { helper: String },
-    #[display("could not run Docker credential helper {program:?}")]
+    InvalidAuth {
+        registry: String,
+    },
+    InvalidHelperName {
+        helper: String,
+    },
     RunHelper {
         program: OsString,
         source: io::Error,
     },
-    #[display("Docker credential helper {program:?} has no input pipe")]
-    MissingHelperInput { program: OsString },
-    #[display("Docker credential helper {program:?} failed with {status}")]
+    MissingHelperInput {
+        program: OsString,
+    },
     HelperFailed {
         program: OsString,
         status: ExitStatus,
     },
-    #[display("Docker credential helper {program:?} returned invalid JSON")]
     InvalidHelperResponse {
         program: OsString,
         source: serde_json::Error,
     },
-    #[display("Docker credential helper {program:?} returned an empty username")]
-    MissingHelperUsername { program: OsString },
+    MissingHelperUsername {
+        program: OsString,
+    },
+}
+
+impl fmt::Display for DockerCredentialError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::ReadConfig { path, .. } => {
+                write!(f, "could not read Docker config at {}", path.display())
+            }
+            Self::ParseConfig(_) => f.write_str("Docker config is not valid JSON"),
+            Self::ParseEnvironmentConfig(_) => {
+                f.write_str("DOCKER_AUTH_CONFIG is not valid Docker auth JSON")
+            }
+            Self::EnvironmentNotUnicode => f.write_str("DOCKER_AUTH_CONFIG is not valid Unicode"),
+            Self::InvalidAuth { registry } => {
+                write!(f, "Docker auth entry for {registry} is invalid")
+            }
+            Self::InvalidHelperName { helper } => {
+                write!(f, "Docker credential helper name {helper:?} is invalid")
+            }
+            Self::RunHelper { program, .. } => {
+                write!(f, "could not run Docker credential helper {program:?}")
+            }
+            Self::MissingHelperInput { program } => {
+                write!(f, "Docker credential helper {program:?} has no input pipe")
+            }
+            Self::HelperFailed { program, status } => {
+                write!(
+                    f,
+                    "Docker credential helper {program:?} failed with {status}"
+                )
+            }
+            Self::InvalidHelperResponse { program, .. } => write!(
+                f,
+                "Docker credential helper {program:?} returned invalid JSON"
+            ),
+            Self::MissingHelperUsername { program } => write!(
+                f,
+                "Docker credential helper {program:?} returned an empty username"
+            ),
+        }
+    }
 }
 
 impl Error for DockerCredentialError {

@@ -7,20 +7,34 @@ use crate::{
     digest::{Digest, DigestError},
 };
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, derive_more::Display)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Scheme {
-    #[display("http")]
     Http,
-    #[display("https")]
     Https,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, derive_more::Display)]
+impl fmt::Display for Scheme {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Http => f.write_str("http"),
+            Self::Https => f.write_str("https"),
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Selector<'a> {
-    #[display("{_0}")]
     Tag(&'a str),
-    #[display("{_0}")]
     Digest(Digest),
+}
+
+impl fmt::Display for Selector<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Tag(tag) => f.write_str(tag),
+            Self::Digest(digest) => write!(f, "{digest}"),
+        }
+    }
 }
 
 /// An OCI registry repository without a tag or digest selector.
@@ -228,24 +242,31 @@ impl<'a> Reference<'a> {
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, derive_more::Display)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ReferenceError {
-    #[display("OCI reference must start with oci://")]
     InvalidScheme,
-    #[display("invalid OCI registry authority")]
     InvalidRegistry,
-    #[display("OCI reference is missing a repository")]
     MissingRepository,
-    #[display("invalid OCI repository name")]
     InvalidRepository,
-    #[display("OCI reference is missing a tag or digest")]
     MissingSelector,
-    #[display("invalid OCI tag")]
     InvalidTag,
-    #[display("invalid OCI digest")]
     Digest(DigestError),
-    #[display("request path buffer is too small")]
     BufferTooSmall,
+}
+
+impl fmt::Display for ReferenceError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::InvalidScheme => f.write_str("OCI reference must start with oci://"),
+            Self::InvalidRegistry => f.write_str("invalid OCI registry authority"),
+            Self::MissingRepository => f.write_str("OCI reference is missing a repository"),
+            Self::InvalidRepository => f.write_str("invalid OCI repository name"),
+            Self::MissingSelector => f.write_str("OCI reference is missing a tag or digest"),
+            Self::InvalidTag => f.write_str("invalid OCI tag"),
+            Self::Digest(_) => f.write_str("invalid OCI digest"),
+            Self::BufferTooSmall => f.write_str("request path buffer is too small"),
+        }
+    }
 }
 
 fn validate_registry(registry: &str) -> Result<(), ReferenceError> {

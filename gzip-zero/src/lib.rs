@@ -2,6 +2,8 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
+use core::fmt;
+
 use miniz_oxide::inflate::core::{decompress, inflate_flags, DecompressorOxide};
 use miniz_oxide::inflate::TINFLStatus;
 
@@ -63,26 +65,48 @@ enum InternalStep {
 }
 
 /// A malformed stream or invalid decoder configuration.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, derive_more::Display)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum DecodeError {
-    #[display("gzip history must contain {HISTORY_SIZE} bytes, got {actual}")]
     InvalidHistorySize { actual: usize },
-    #[display("invalid gzip header")]
     InvalidHeader,
-    #[display("unsupported gzip compression method {method}")]
     UnsupportedCompressionMethod { method: u8 },
-    #[display("gzip header checksum mismatch")]
     InvalidHeaderChecksum,
-    #[display("invalid DEFLATE stream")]
     InvalidDeflateStream,
-    #[display("gzip data checksum mismatch: expected {expected:08x}, got {actual:08x}")]
     InvalidDataChecksum { expected: u32, actual: u32 },
-    #[display("gzip data size mismatch: expected {expected}, got {actual}")]
     InvalidDataSize { expected: u32, actual: u32 },
-    #[display("unexpected end of gzip stream")]
     UnexpectedEof,
-    #[display("gzip decoder is poisoned")]
     DecoderPoisoned,
+}
+
+impl fmt::Display for DecodeError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::InvalidHistorySize { actual } => {
+                write!(
+                    f,
+                    "gzip history must contain {HISTORY_SIZE} bytes, got {actual}"
+                )
+            }
+            Self::InvalidHeader => f.write_str("invalid gzip header"),
+            Self::UnsupportedCompressionMethod { method } => {
+                write!(f, "unsupported gzip compression method {method}")
+            }
+            Self::InvalidHeaderChecksum => f.write_str("gzip header checksum mismatch"),
+            Self::InvalidDeflateStream => f.write_str("invalid DEFLATE stream"),
+            Self::InvalidDataChecksum { expected, actual } => write!(
+                f,
+                "gzip data checksum mismatch: expected {expected:08x}, got {actual:08x}"
+            ),
+            Self::InvalidDataSize { expected, actual } => {
+                write!(
+                    f,
+                    "gzip data size mismatch: expected {expected}, got {actual}"
+                )
+            }
+            Self::UnexpectedEof => f.write_str("unexpected end of gzip stream"),
+            Self::DecoderPoisoned => f.write_str("gzip decoder is poisoned"),
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
